@@ -34,7 +34,7 @@ object SettlementCalculator {
         if (!activeMembers.contains(memberName)) return 0.0
 
         return when (expense.splitType) {
-            SplitType.EQUAL -> {
+            SplitType.EQUAL, SplitType.SHARES -> {
                 val totalWeight = activeMembers.sumOf { sharesMap[it] ?: 1.0 }
                 if (totalWeight <= 0) 0.0
                 else {

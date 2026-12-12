@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -19,10 +19,9 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,10 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.split_expenses.data.model.Currency
 import com.example.split_expenses.data.model.Expense
 import com.example.split_expenses.data.model.SplitType
@@ -70,18 +70,10 @@ fun AddEditExpenseDialog(
     var selectedSplitType by remember {
         mutableStateOf(expenseToEdit?.splitType ?: SplitType.EQUAL)
     }
+    var splitTypeExpanded by remember { mutableStateOf(false) }
 
-    // 1. Independent state for Equal Split Mode
-    val equalSharesMap = remember {
-        mutableStateMapOf<String, String>().apply {
-            groupMembers.forEach { member ->
-                val existing = if (expenseToEdit?.splitType == SplitType.EQUAL) expenseToEdit.shares[member] else null
-                put(member, existing?.let { String.format(Locale.US, "%.0f", it) } ?: "1")
-            }
-        }
-    }
-
-    val includedMembersMap = remember {
+    // 1. Equal Split Mode (Strictly checkboxes - no numbers input)
+    val equalIncludedMap = remember {
         mutableStateMapOf<String, Boolean>().apply {
             groupMembers.forEach { member ->
                 val existing = if (expenseToEdit?.splitType == SplitType.EQUAL) expenseToEdit.shares[member] else null
@@ -90,7 +82,25 @@ fun AddEditExpenseDialog(
         }
     }
 
-    // 2. Independent state for Exact Amounts Mode (Default: "0")
+    // 2. Weighted Shares Mode (Checkboxes + Share count)
+    val weightedSharesMap = remember {
+        mutableStateMapOf<String, String>().apply {
+            groupMembers.forEach { member ->
+                val existing = if (expenseToEdit?.splitType == SplitType.SHARES) expenseToEdit.shares[member] else null
+                put(member, existing?.let { String.format(Locale.US, "%.0f", it) } ?: "1")
+            }
+        }
+    }
+    val weightedIncludedMap = remember {
+        mutableStateMapOf<String, Boolean>().apply {
+            groupMembers.forEach { member ->
+                val existing = if (expenseToEdit?.splitType == SplitType.SHARES) expenseToEdit.shares[member] else null
+                put(member, existing == null || existing > 0)
+            }
+        }
+    }
+
+    // 3. Exact Amounts Mode (Default: "0")
     val exactAmountsMap = remember {
         mutableStateMapOf<String, String>().apply {
             groupMembers.forEach { member ->
@@ -100,7 +110,7 @@ fun AddEditExpenseDialog(
         }
     }
 
-    // 3. Independent state for Percentage Mode (Default: "0")
+    // 4. Percentage Mode (Default: "0")
     val percentageMap = remember {
         mutableStateMapOf<String, String>().apply {
             groupMembers.forEach { member ->
@@ -112,10 +122,21 @@ fun AddEditExpenseDialog(
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    val splitTypeLabel = when (selectedSplitType) {
+        SplitType.EQUAL -> "Equal Split"
+        SplitType.SHARES -> "Weighted Shares"
+        SplitType.EXACT -> "Exact Amounts"
+        SplitType.PERCENTAGE -> "Percentage"
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(if (expenseToEdit != null) "Edit Expense" else "Add Expense")
+            Text(
+                if (expenseToEdit != null) "Edit Expense" else "Add Expense",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
             Column(
@@ -129,13 +150,14 @@ fun AddEditExpenseDialog(
                         title = it
                         if (errorMessage != null) errorMessage = null
                     },
-                    label = { Text("Title / Item Description*") },
-                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Title / Item Description*", fontSize = 13.sp) },
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                    shape = RoundedCornerShape(12.dp),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 OutlinedTextField(
                     value = totalAmountText,
@@ -143,14 +165,15 @@ fun AddEditExpenseDialog(
                         totalAmountText = it
                         if (errorMessage != null) errorMessage = null
                     },
-                    label = { Text("Total Amount (${currency.symbol})*") },
-                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Total Amount (${currency.symbol})*", fontSize = 13.sp) },
+                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                    shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 // Paid By Dropdown
                 ExposedDropdownMenuBox(
@@ -162,8 +185,9 @@ fun AddEditExpenseDialog(
                         value = paidByMember,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Paid By*") },
-                        shape = RoundedCornerShape(14.dp),
+                        label = { Text("Paid By*", fontSize = 13.sp) },
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                        shape = RoundedCornerShape(12.dp),
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = paidByExpanded) },
                         colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
                         modifier = Modifier
@@ -177,7 +201,7 @@ fun AddEditExpenseDialog(
                     ) {
                         groupMembers.forEach { member ->
                             DropdownMenuItem(
-                                text = { Text(member) },
+                                text = { Text(member, fontSize = 13.sp) },
                                 onClick = {
                                     paidByMember = member
                                     paidByExpanded = false
@@ -187,81 +211,136 @@ fun AddEditExpenseDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-                Text(
-                    text = "Split Options",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-
-                PrimaryTabRow(
-                    selectedTabIndex = selectedSplitType.ordinal,
+                // Split Mode Dropdown
+                ExposedDropdownMenuBox(
+                    expanded = splitTypeExpanded,
+                    onExpandedChange = { splitTypeExpanded = !splitTypeExpanded },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Tab(
-                        selected = selectedSplitType == SplitType.EQUAL,
-                        onClick = {
-                            selectedSplitType = SplitType.EQUAL
-                            errorMessage = null
-                        },
-                        text = { Text("Equal / Shares") }
+                    OutlinedTextField(
+                        value = splitTypeLabel,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Split Option*", fontSize = 13.sp) },
+                        textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
+                        shape = RoundedCornerShape(12.dp),
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = splitTypeExpanded) },
+                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                        modifier = Modifier
+                            .menuAnchor()
+                            .fillMaxWidth()
                     )
-                    Tab(
-                        selected = selectedSplitType == SplitType.EXACT,
-                        onClick = {
-                            selectedSplitType = SplitType.EXACT
-                            errorMessage = null
-                        },
-                        text = { Text("Exact Amounts") }
-                    )
-                    Tab(
-                        selected = selectedSplitType == SplitType.PERCENTAGE,
-                        onClick = {
-                            selectedSplitType = SplitType.PERCENTAGE
-                            errorMessage = null
-                        },
-                        text = { Text("Percentage") }
-                    )
+
+                    ExposedDropdownMenu(
+                        expanded = splitTypeExpanded,
+                        onDismissRequest = { splitTypeExpanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Equal Split", fontSize = 13.sp) },
+                            onClick = {
+                                selectedSplitType = SplitType.EQUAL
+                                splitTypeExpanded = false
+                                errorMessage = null
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Weighted Shares", fontSize = 13.sp) },
+                            onClick = {
+                                selectedSplitType = SplitType.SHARES
+                                splitTypeExpanded = false
+                                errorMessage = null
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Exact Amounts", fontSize = 13.sp) },
+                            onClick = {
+                                selectedSplitType = SplitType.EXACT
+                                splitTypeExpanded = false
+                                errorMessage = null
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Percentage", fontSize = 13.sp) },
+                            onClick = {
+                                selectedSplitType = SplitType.PERCENTAGE
+                                splitTypeExpanded = false
+                                errorMessage = null
+                            }
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 when (selectedSplitType) {
                     SplitType.EQUAL -> {
                         Text(
-                            text = "Select who shared this expense and optional share weight:",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Uncheck members who did not participate:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         groupMembers.forEach { member ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = 1.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
-                                    checked = includedMembersMap[member] ?: true,
-                                    onCheckedChange = { includedMembersMap[member] = it }
+                                    checked = equalIncludedMap[member] ?: true,
+                                    onCheckedChange = { equalIncludedMap[member] = it }
                                 )
                                 Text(
                                     text = member,
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 13.sp
                                 )
-                                if (includedMembersMap[member] == true) {
+                            }
+                        }
+                    }
+
+                    SplitType.SHARES -> {
+                        Text(
+                            text = "Specify share weights per member:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        groupMembers.forEach { member ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 1.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = weightedIncludedMap[member] ?: true,
+                                    onCheckedChange = { weightedIncludedMap[member] = it }
+                                )
+                                Text(
+                                    text = member,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 13.sp
+                                )
+                                if (weightedIncludedMap[member] == true) {
                                     OutlinedTextField(
-                                        value = equalSharesMap[member] ?: "1",
-                                        onValueChange = { equalSharesMap[member] = it },
-                                        label = { Text("Shares") },
-                                        shape = RoundedCornerShape(16.dp),
-                                        textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+                                        value = weightedSharesMap[member] ?: "1",
+                                        onValueChange = { weightedSharesMap[member] = it },
+                                        placeholder = { Text("1", textAlign = TextAlign.Center, fontSize = 12.sp, modifier = Modifier.fillMaxWidth()) },
+                                        shape = RoundedCornerShape(8.dp),
+                                        textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontSize = 13.sp),
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
-                                        modifier = Modifier.width(96.dp)
+                                        modifier = Modifier.width(68.dp)
                                     )
                                 }
                             }
@@ -274,34 +353,36 @@ fun AddEditExpenseDialog(
                         val remaining = parsedTotal - currentSum
 
                         Text(
-                            text = "Specify exact amount per person. Total: ${currency.symbol}${String.format(Locale.US, "%.2f", parsedTotal)} | Remaining: ${currency.symbol}${String.format(Locale.US, "%.2f", remaining)}",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Total: ${currency.symbol}${String.format(Locale.US, "%.2f", parsedTotal)} | Remaining: ${currency.symbol}${String.format(Locale.US, "%.2f", remaining)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
                             color = if (kotlin.math.abs(remaining) < 0.01) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         groupMembers.forEach { member ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
                                     text = member,
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 13.sp
                                 )
                                 OutlinedTextField(
                                     value = exactAmountsMap[member] ?: "0",
                                     onValueChange = { exactAmountsMap[member] = it },
-                                    label = { Text(currency.symbol) },
-                                    shape = RoundedCornerShape(16.dp),
-                                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+                                    placeholder = { Text("0", textAlign = TextAlign.Center, fontSize = 12.sp, modifier = Modifier.fillMaxWidth()) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontSize = 13.sp),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
-                                    modifier = Modifier.width(112.dp)
+                                    modifier = Modifier.width(76.dp)
                                 )
                             }
                         }
@@ -312,34 +393,36 @@ fun AddEditExpenseDialog(
                         val remainingPct = 100.0 - currentSumPct
 
                         Text(
-                            text = "Specify percentage per person. Total: ${String.format(Locale.US, "%.1f", currentSumPct)}% | Remaining: ${String.format(Locale.US, "%.1f", remainingPct)}%",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Total: ${String.format(Locale.US, "%.1f", currentSumPct)}% | Remaining: ${String.format(Locale.US, "%.1f", remainingPct)}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontSize = 12.sp,
                             color = if (kotlin.math.abs(remainingPct) < 0.1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         groupMembers.forEach { member ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
                                     text = member,
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontSize = 13.sp
                                 )
                                 OutlinedTextField(
                                     value = percentageMap[member] ?: "0",
                                     onValueChange = { percentageMap[member] = it },
-                                    label = { Text("%") },
-                                    shape = RoundedCornerShape(16.dp),
-                                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+                                    placeholder = { Text("0%", textAlign = TextAlign.Center, fontSize = 12.sp, modifier = Modifier.fillMaxWidth()) },
+                                    shape = RoundedCornerShape(8.dp),
+                                    textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center, fontSize = 13.sp),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
-                                    modifier = Modifier.width(96.dp)
+                                    modifier = Modifier.width(68.dp)
                                 )
                             }
                         }
@@ -351,7 +434,7 @@ fun AddEditExpenseDialog(
                         text = errorMessage ?: "",
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
             }
@@ -373,13 +456,24 @@ fun AddEditExpenseDialog(
 
                     when (selectedSplitType) {
                         SplitType.EQUAL -> {
-                            val included = groupMembers.filter { includedMembersMap[it] == true }
+                            val included = groupMembers.filter { equalIncludedMap[it] == true }
                             if (included.isEmpty()) {
                                 errorMessage = "Select at least one member sharing this expense"
                                 return@Button
                             }
                             included.forEach { member ->
-                                val weight = equalSharesMap[member]?.toDoubleOrNull() ?: 1.0
+                                finalShares[member] = 1.0
+                            }
+                        }
+
+                        SplitType.SHARES -> {
+                            val included = groupMembers.filter { weightedIncludedMap[it] == true }
+                            if (included.isEmpty()) {
+                                errorMessage = "Select at least one member sharing this expense"
+                                return@Button
+                            }
+                            included.forEach { member ->
+                                val weight = weightedSharesMap[member]?.toDoubleOrNull() ?: 1.0
                                 finalShares[member] = if (weight > 0) weight else 1.0
                             }
                         }

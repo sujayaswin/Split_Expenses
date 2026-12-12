@@ -3,7 +3,8 @@ package com.example.split_expenses.data.model
 import org.json.JSONObject
 
 enum class SplitType {
-    EQUAL,      // Equal or weighted shares (e.g., Alice: 1 share, Bob: 2 shares)
+    EQUAL,      // Strictly equal split among checked members
+    SHARES,     // Custom weighted shares (e.g., Alice: 1 share, Bob: 2 shares)
     EXACT,      // Exact amount per person / item amounts
     PERCENTAGE  // Percentage per person (sum = 100%)
 }
