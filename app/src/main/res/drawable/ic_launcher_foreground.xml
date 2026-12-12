@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle Drop Shadow -->
+    <path
+        android:fillColor="#26000000"
+        android:pathData="M 54,56 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" />
+
+    <!-- Coin Base Circle (Left/Bottom Half: Warm Golden Amber) -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M 54,54 m-29,0 a29,29 0 1,0 58,0 a29,29 0 1,0 -58,0" />
+
+    <!-- Right/Top Half: Warm Terracotta -->
+    <path
+        android:fillColor="#B45309"
+        android:pathData="M 34.2,34.2 A 29,29 0 0,1 73.8,73.8 L 34.2,34.2 Z" />
+
+    <!-- Inner Decorative Coin Rim (Terracotta Side) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#60FFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M 38.2,35.8 A 24,24 0 0,1 72.2,69.8" />
+
+    <!-- Inner Decorative Coin Rim (Amber Side) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#60FFFFFF"
+        android:strokeWidth="1.5"
+        android:pathData="M 35.8,38.2 A 24,24 0 0,0 69.8,72.2" />
+
+    <!-- Centered Bold Rupee Symbol "₹" -->
+    <!-- Top Horizontal Bar -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:pathData="M 40,39 L 68,39" />
+
+    <!-- Mid Horizontal Bar -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:pathData="M 40,47 L 64,47" />
+
+    <!-- Loop & Down Leg -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M 44,39 L 44,55 C 64,55 64,39 44,39 M 45,55 L 63,71" />
+
+    <!-- Sharp Diagonal Cut Line Slicing Directly Through the Rupee Symbol -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF7F2"
+        android:strokeWidth="4"
+        android:pathData="M 32,28 L 76,80" />
+
+</vector>
