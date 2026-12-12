@@ -72,6 +72,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _showSettingsDialog = MutableStateFlow(false)
     val showSettingsDialog: StateFlow<Boolean> = _showSettingsDialog.asStateFlow()
 
+    private val _showManageGroupsDialog = MutableStateFlow(false)
+    val showManageGroupsDialog: StateFlow<Boolean> = _showManageGroupsDialog.asStateFlow()
+
     private val _showPrivacyPolicyDialog = MutableStateFlow(false)
     val showPrivacyPolicyDialog: StateFlow<Boolean> = _showPrivacyPolicyDialog.asStateFlow()
 
@@ -148,6 +151,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeSettingsDialog() {
         _showSettingsDialog.value = false
+    }
+
+    fun openManageGroupsDialog() {
+        _showManageGroupsDialog.value = true
+    }
+
+    fun closeManageGroupsDialog() {
+        _showManageGroupsDialog.value = false
     }
 
     fun openSettlementDialog(payer: String = "", receiver: String = "", amount: Double = 0.0) {

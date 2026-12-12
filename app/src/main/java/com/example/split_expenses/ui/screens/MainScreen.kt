@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.split_expenses.ui.dialogs.AddEditExpenseDialog
 import com.example.split_expenses.ui.dialogs.AddEditGroupDialog
+import com.example.split_expenses.ui.dialogs.ManageGroupsDialog
 import com.example.split_expenses.ui.dialogs.PrivacyPolicyDialog
 import com.example.split_expenses.ui.dialogs.SettingsDialog
 import com.example.split_expenses.ui.dialogs.SettlementDialog
@@ -77,6 +78,7 @@ fun MainScreen(viewModel: MainViewModel) {
     val showAddExpenseDialog by viewModel.showAddExpenseDialog.collectAsState()
     val editingExpense by viewModel.editingExpense.collectAsState()
     val showSettingsDialog by viewModel.showSettingsDialog.collectAsState()
+    val showManageGroupsDialog by viewModel.showManageGroupsDialog.collectAsState()
     val showPrivacyPolicyDialog by viewModel.showPrivacyPolicyDialog.collectAsState()
     val showSettlementDialog by viewModel.showSettlementDialog.collectAsState()
 
@@ -403,6 +405,23 @@ fun MainScreen(viewModel: MainViewModel) {
             },
             onOpenPrivacyPolicy = {
                 viewModel.openPrivacyPolicyDialog()
+            },
+            onOpenManageGroups = {
+                viewModel.openManageGroupsDialog()
+            }
+        )
+    }
+
+    if (showManageGroupsDialog) {
+        ManageGroupsDialog(
+            groups = allGroups,
+            activeGroup = activeGroup,
+            onDismiss = { viewModel.closeManageGroupsDialog() },
+            onSelectGroup = { group ->
+                viewModel.selectGroup(group.id)
+            },
+            onDeleteGroup = { group ->
+                viewModel.deleteGroup(group)
             }
         )
     }
