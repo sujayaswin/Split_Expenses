@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,9 +54,22 @@ fun SummaryTabScreen(
     onDeleteSettlement: (Settlement) -> Unit
 ) {
     val hasTransactions = expenses.isNotEmpty() || settlements.isNotEmpty()
-    val summaries = SettlementCalculator.computeMemberSummaries(group.members, expenses, settlements)
-    val optimalSettlements = SettlementCalculator.calculateOptimalSettlements(summaries)
-    val totalTripCost = expenses.sumOf { it.totalAmount }
+
+    val summaries = remember(group.members, expenses, settlements) {
+        SettlementCalculator.computeMemberSummaries(group.members, expenses, settlements)
+    }
+
+    val optimalSettlements = remember(summaries) {
+        SettlementCalculator.calculateOptimalSettlements(summaries)
+    }
+
+    val totalTripCost = remember(expenses) {
+        expenses.sumOf { it.totalAmount }
+    }
+
+    val dateFormatter = remember {
+        SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    }
 
     Column(
         modifier = Modifier
@@ -318,7 +332,7 @@ fun SummaryTabScreen(
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
-                                val dateStr = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(settlement.dateMillis))
+                                val dateStr = dateFormatter.format(Date(settlement.dateMillis))
                                 Text(
                                     text = "$dateStr • ${currency.symbol}${String.format(Locale.US, "%.2f", settlement.amount)}",
                                     style = MaterialTheme.typography.bodySmall,
@@ -338,5 +352,8 @@ fun SummaryTabScreen(
                 }
             }
         }
+
+        // Bottom Spacer to prevent Floating Action Button from obscuring content
+        Spacer(modifier = Modifier.height(88.dp))
     }
 }

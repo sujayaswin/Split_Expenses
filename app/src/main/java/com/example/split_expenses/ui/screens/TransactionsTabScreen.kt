@@ -2,6 +2,7 @@ package com.example.split_expenses.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,6 +75,10 @@ fun TransactionsTabScreen(
         list
     }
 
+    val dateFormatter = remember {
+        SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -126,6 +131,7 @@ fun TransactionsTabScreen(
         } else {
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 88.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(allTransactions) { item ->
@@ -135,6 +141,7 @@ fun TransactionsTabScreen(
                                 expense = item.expense,
                                 groupMembers = group.members,
                                 currency = currency,
+                                dateFormatter = dateFormatter,
                                 onEdit = { onEditExpense(item.expense) },
                                 onDelete = { onDeleteExpense(item.expense) }
                             )
@@ -144,6 +151,7 @@ fun TransactionsTabScreen(
                             SettlementCardItem(
                                 settlement = item.settlement,
                                 currency = currency,
+                                dateFormatter = dateFormatter,
                                 onDelete = { onDeleteSettlement(item.settlement) }
                             )
                         }
@@ -159,12 +167,18 @@ fun ExpenseCardItem(
     expense: Expense,
     groupMembers: List<String>,
     currency: Currency,
+    dateFormatter: SimpleDateFormat,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val dateStr = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(expense.dateMillis))
-    val sharedMembers = groupMembers.filter {
-        SettlementCalculator.calculateMemberShareForExpense(expense, it, groupMembers) > 0
+    val dateStr = remember(expense.dateMillis) {
+        dateFormatter.format(Date(expense.dateMillis))
+    }
+
+    val sharedMembers = remember(expense, groupMembers) {
+        groupMembers.filter {
+            SettlementCalculator.calculateMemberShareForExpense(expense, it, groupMembers) > 0
+        }
     }
 
     Card(
@@ -238,9 +252,12 @@ fun ExpenseCardItem(
 fun SettlementCardItem(
     settlement: Settlement,
     currency: Currency,
+    dateFormatter: SimpleDateFormat,
     onDelete: () -> Unit
 ) {
-    val dateStr = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(Date(settlement.dateMillis))
+    val dateStr = remember(settlement.dateMillis) {
+        dateFormatter.format(Date(settlement.dateMillis))
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
